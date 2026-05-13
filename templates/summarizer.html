@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure AI Text Summarizer — Abstractive and Extractive Summarization." />
+  <title>Text Summarizer | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nlp.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item active"><span class="nav-icon">📋</span><span>Summarizer</span><span class="nav-badge">Live</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" role="main">
+    <header class="top-header">
+      <div class="header-left">
+        <h1>Text Summarizer</h1>
+        <p>Abstractive Summarization powered by Azure AI Language</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="section-header">
+        <div class="page-tag"><span>📋</span> NLP · Abstractive Summarization</div>
+        <h2>Generate Concise Summaries</h2>
+        <p>Condense lengthy articles, emails, or documents into key points. Azure AI uses abstractive models to rewrite and capture the core essence of your text.</p>
+      </div>
+
+      <div class="alert-error" id="alertError" role="alert"><span>⚠️</span><span id="alertMsg"></span></div>
+
+      <div class="nlp-grid">
+        
+        <!-- Input Panel -->
+        <div class="glass-card nlp-panel">
+          <div class="nlp-panel-header">
+            <div class="nlp-panel-title">📄 Original Text</div>
+            <select class="lang-select" id="summaryLength" style="width:auto;">
+              <option value="short">Short (2 sentences)</option>
+              <option value="medium" selected>Medium (4 sentences)</option>
+              <option value="long">Long (6 sentences)</option>
+            </select>
+          </div>
+          <textarea id="inputText" class="nlp-textarea" placeholder="Paste your long text, article, or document here (min 50 characters)..."></textarea>
+          <div class="nlp-panel-footer" style="flex-direction: row-reverse;">
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-ghost" id="btnClear">🗑️ Clear</button>
+              <button class="btn-analyze" id="btnSummarize">
+                <span class="loader-ring" id="loaderRing"></span>
+                <span id="btnIcon">⚡</span>
+                <span id="btnText">Summarize Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="glass-card nlp-panel" id="outputSection" style="display:none;">
+          <div class="nlp-panel-header">
+            <div class="nlp-panel-title">✨ AI Summary</div>
+            <div style="display:flex;gap:10px;">
+              <div class="meta-chip">📉 Original: <span id="origWordCount">0</span></div>
+              <div class="meta-chip" style="border-color:var(--neon-green);color:var(--neon-green);">📈 Summary: <span id="sumWordCount">0</span></div>
+            </div>
+          </div>
+          <div class="nlp-output-area" id="outputText" style="color:var(--neon-cyan);font-size:15px;">
+            <!-- Summary appears here -->
+          </div>
+          <div class="nlp-panel-footer">
+            <button class="btn-ghost" id="btnCopy">📋 Copy Summary</button>
+            <span class="nlp-meta">Generated by Azure Abstractive Summarization</span>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status">✅ <span class="toast-msg"></span></div>
+
+<script src="{{ url_for('static', filename='js/summarizer.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

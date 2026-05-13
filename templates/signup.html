@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up | Azure AI Enterprise</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: radial-gradient(circle at center, #0b1120 0%, #050505 100%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      padding: 40px;
+      text-align: center;
+    }
+    .auth-icon { font-size: 48px; margin-bottom: 16px; }
+    .auth-title { font-size: 24px; font-weight: 700; color: #fff; margin-bottom: 8px; }
+    .auth-subtitle { font-size: 14px; color: var(--text-muted); margin-bottom: 32px; }
+    .auth-input {
+      width: 100%;
+      padding: 14px;
+      margin-bottom: 16px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      color: #fff;
+      font-size: 14px;
+      outline: none;
+      transition: var(--transition);
+    }
+    .auth-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0,245,212,0.2);
+    }
+    .auth-btn {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #059669, var(--neon-cyan));
+      border: none;
+      border-radius: var(--radius-md);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: var(--transition);
+    }
+    .auth-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0,245,212,0.3);
+    }
+    .auth-links { margin-top: 24px; font-size: 13px; color: var(--text-muted); }
+    .auth-links a { color: var(--neon-blue); text-decoration: none; font-weight: 600; }
+    .auth-links a:hover { text-decoration: underline; }
+    
+    .flash-messages { margin-bottom: 20px; }
+    .flash-error { color: #fca5a5; background: rgba(239,68,68,0.1); padding: 10px; border-radius: 6px; border: 1px solid rgba(239,68,68,0.3); font-size: 13px; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+
+<div class="glass-card auth-card">
+  <div class="auth-icon">🚀</div>
+  <div class="auth-title">Create Account</div>
+  <div class="auth-subtitle">Join the AI Enterprise Platform</div>
+
+  <div class="flash-messages">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="flash-{{ category }}">{{ message }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+  </div>
+
+  <form method="POST" action="{{ url_for('auth.signup') }}">
+    <input type="text" name="username" class="auth-input" placeholder="Username" required autofocus>
+    <input type="email" name="email" class="auth-input" placeholder="Email Address" required>
+    <input type="password" name="password" class="auth-input" placeholder="Password" required minlength="6">
+    <button type="submit" class="auth-btn">Sign Up</button>
+  </form>
+
+  <div class="auth-links">
+    Already have an account? <a href="{{ url_for('auth.login') }}">Log in here</a>
+  </div>
+</div>
+
+</body>
+</html>

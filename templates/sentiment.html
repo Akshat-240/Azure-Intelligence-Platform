@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure AI Enterprise Intelligence Platform — Sentiment Analysis Dashboard powered by Microsoft Azure AI Language Service." />
+  <title>Sentiment Analysis | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ══════════════════════════════════════════
+       SIDEBAR
+  ═══════════════════════════════════════════ -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item active"><span class="nav-icon">💬</span><span>Sentiment Analysis</span><span class="nav-badge">Live</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════
+       MAIN CONTENT
+  ═══════════════════════════════════════════ -->
+  <main class="main-content" role="main">
+
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <h1>Sentiment Analysis</h1>
+        <p>Microsoft Azure AI Language Service — Opinion Mining Engine</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="page-body">
+
+      <!-- Section Header -->
+      <div class="section-header">
+        <div class="page-tag">
+          <span>💬</span> NLP · Sentiment Engine
+        </div>
+        <h2>Customer Review Intelligence</h2>
+        <p>
+          Paste any customer review, feedback, or text below. Our Azure AI Language engine will
+          classify sentiment with confidence scores and opinion-level insights powered by
+          Microsoft Cognitive Services.
+        </p>
+      </div>
+
+      <!-- ─── Input Panel ──────────────────────────────── -->
+      <div class="glass-card input-panel">
+
+        <div class="input-toolbar">
+          <div class="input-label">
+            <span>📝</span> Customer Review Input
+          </div>
+          <div class="toolbar-actions">
+            <button class="btn-ghost" id="btnClear" title="Clear text (Ctrl+Delete)" aria-label="Clear text">
+              🗑️ Clear
+            </button>
+            <button class="btn-ghost" id="btnCopy" title="Copy result to clipboard" aria-label="Copy result">
+              📋 Copy Result
+            </button>
+          </div>
+        </div>
+
+        <textarea
+          id="reviewText"
+          placeholder="Paste your customer review here...&#10;&#10;Example: &quot;The product quality was absolutely amazing! Fast delivery and great packaging. However, the customer support was a bit slow to respond. Overall highly recommend!&quot;&#10;&#10;💡 Tip: Press Ctrl + Enter to analyze"
+          aria-label="Customer review text input"
+          maxlength="5120"
+          spellcheck="true"
+        ></textarea>
+
+        <div class="input-footer">
+          <span class="char-counter" id="charCounter">0 / 5,120 chars</span>
+
+          <button class="btn-analyze" id="btnAnalyze" aria-label="Analyze sentiment">
+            <span class="loader-ring" id="loaderRing" aria-hidden="true"></span>
+            <span class="btn-icon" id="btnIcon">⚡</span>
+            <span class="btn-text">Analyze Sentiment</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ─── Error Alert ───────────────────────────────── -->
+      <div class="alert-error" id="alertError" role="alert" aria-live="assertive">
+        <span>⚠️</span>
+        <span id="alertMsg"></span>
+      </div>
+
+      <!-- ─── Results ──────────────────────────────────── -->
+      <div class="results-section" id="resultsSection">
+
+        <!-- Sentiment Hero -->
+        <div class="glass-card sentiment-hero">
+          <div class="sentiment-main">
+            <div class="sentiment-emoji" id="sentimentEmoji">🤖</div>
+            <div class="sentiment-label-group">
+              <div class="label-tag">Detected Sentiment</div>
+              <div class="sentiment-badge positive" id="sentimentBadge">—</div>
+            </div>
+          </div>
+          <div class="meta-chips">
+            <div class="meta-chip">📝 <span id="resultWordCount">—</span></div>
+            <div class="meta-chip">🔤 <span id="resultCharCount">—</span></div>
+            <div class="meta-chip">🤖 Azure AI Language</div>
+          </div>
+        </div>
+
+        <!-- Score Cards -->
+        <div class="scores-grid">
+
+          <!-- Positive -->
+          <div class="glass-card score-card positive">
+            <div class="score-icon">😊</div>
+            <div class="score-label">Positive Score</div>
+            <div class="score-value" id="posValue">0%</div>
+            <div class="conf-bar-track">
+              <div class="conf-bar-fill" id="posBar"></div>
+            </div>
+          </div>
+
+          <!-- Negative -->
+          <div class="glass-card score-card negative">
+            <div class="score-icon">😞</div>
+            <div class="score-label">Negative Score</div>
+            <div class="score-value" id="negValue">0%</div>
+            <div class="conf-bar-track">
+              <div class="conf-bar-fill" id="negBar"></div>
+            </div>
+          </div>
+
+          <!-- Neutral -->
+          <div class="glass-card score-card neutral">
+            <div class="score-icon">😐</div>
+            <div class="score-label">Neutral Score</div>
+            <div class="score-value" id="neuValue">0%</div>
+            <div class="conf-bar-track">
+              <div class="conf-bar-fill" id="neuBar"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Sentence Breakdown -->
+        <div class="glass-card breakdown-panel">
+          <div class="panel-title">🔬 Sentence-Level Breakdown</div>
+          <div id="sentenceList"></div>
+        </div>
+
+      </div><!-- /results-section -->
+
+      <!-- ─── History Table ─────────────────────────────── -->
+      <div class="glass-card history-panel" id="historyPanel">
+        <div class="panel-header">
+          <div class="panel-title">🕘 Recent Analysis History</div>
+          <button class="btn-ghost" id="btnClearHistory" aria-label="Clear history">🗑️ Clear</button>
+        </div>
+
+        <div class="history-table-wrap">
+          <div class="no-history" id="noHistory">
+            <span>📊</span>
+            No analyses yet. Paste a review above and click Analyze.
+          </div>
+          <table class="history-table" aria-label="Sentiment analysis history">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Preview</th>
+                <th>Sentiment</th>
+                <th>Positive</th>
+                <th>Negative</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+  </main>
+</div><!-- /app-shell -->
+
+<!-- Toast Notification -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  ✅ <span class="toast-msg"></span>
+</div>
+
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script src="{{ url_for('static', filename='js/sentiment.js') }}"></script>
+</body>
+</html>

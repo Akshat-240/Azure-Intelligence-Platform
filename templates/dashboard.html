@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics Dashboard | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>" />
+  <!-- Chart.js and HTML2PDF -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <style>
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      margin-bottom: 24px;
+    }
+    .chart-container {
+      position: relative;
+      height: 300px;
+      width: 100%;
+    }
+    .activity-table-wrap {
+      overflow-x: auto;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+    table.history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    table.history-table thead tr { background: rgba(0,212,255,0.06); border-bottom: 1px solid var(--border-color); }
+    table.history-table th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    table.history-table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: var(--transition); }
+    table.history-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+    table.history-table td { padding: 12px 16px; color: var(--text-secondary); vertical-align: middle; }
+    
+    /* Top Profile Header */
+    .user-profile {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(255,255,255,0.05);
+      padding: 6px 14px;
+      border-radius: 20px;
+      border: 1px solid var(--border-color);
+    }
+    .user-profile span { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .btn-logout { font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color); }
+    .btn-logout:hover { text-decoration: underline; }
+    
+    /* Export Button */
+    .btn-export {
+      padding: 10px 20px;
+      background: rgba(16,185,129,0.15);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      transition: var(--transition);
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .btn-export:hover { background: rgba(16,185,129,0.3); }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item active"><span class="nav-icon">📊</span><span>Analytics Dashboard</span><span class="nav-badge">Live</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" role="main">
+    <header class="top-header">
+      <div class="header-left">
+        <h1>Analytics Dashboard</h1>
+        <p>Enterprise AI Usage & Activity Monitoring</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile">
+          <span>👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" class="btn-logout">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body" id="reportArea">
+      <div class="section-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div class="page-tag"><span>📊</span> Usage Insights</div>
+          <h2>AI Module Analytics</h2>
+          <p>Track your platform usage, sentiment trends, and recent analysis history.</p>
+        </div>
+        <button class="btn-export" id="btnExportPdf">📥 Export PDF Report</button>
+      </div>
+
+      <!-- Charts -->
+      <div class="dashboard-grid">
+        <div class="glass-card" style="padding: 24px;">
+          <h3 style="font-size:15px; margin-bottom: 20px;">AI Module Usage (Total)</h3>
+          <div class="chart-container">
+            <canvas id="usagePieChart"></canvas>
+          </div>
+        </div>
+        
+        <div class="glass-card" style="padding: 24px;">
+          <h3 style="font-size:15px; margin-bottom: 20px;">Activity Frequency</h3>
+          <div class="chart-container">
+            <canvas id="usageBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity Table -->
+      <div class="glass-card" style="padding: 24px;">
+        <h3 style="font-size:15px; margin-bottom: 20px;">Recent AI Activity</h3>
+        <div class="activity-table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th>Module</th>
+                <th>Time (UTC)</th>
+                <th>Input Snippet</th>
+                <th>Result Summary</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for act in activities %}
+              <tr>
+                <td style="color:var(--neon-blue);font-weight:600;">{{ act.module_name }}</td>
+                <td style="font-family:'JetBrains Mono', monospace; font-size:11px;">{{ act.timestamp.strftime('%Y-%m-%d %H:%M') }}</td>
+                <td>{{ act.input_summary[:50] + '...' if act.input_summary and act.input_summary|length > 50 else act.input_summary or '-' }}</td>
+                <td style="color:var(--text-primary);">{{ act.result_summary or '-' }}</td>
+              </tr>
+              {% else %}
+              <tr>
+                <td colspan="4" style="text-align:center; padding: 20px; color:var(--text-muted);">No activity recorded yet. Use the AI modules to generate data!</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Scripts -->
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+<script>
+  // Fetch Data and Render Charts
+  fetch('/api/analytics/usage')
+    .then(res => res.json())
+    .then(data => {
+      const isDark = document.documentElement.getAttribute('data-theme') !== 'light';
+      const textColor = isDark ? '#9ca3af' : '#4b5563';
+      
+      const pieCtx = document.getElementById('usagePieChart').getContext('2d');
+      new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            data: data.data,
+            backgroundColor: [
+              '#00d4ff', '#00f5d4', '#7c3aed', '#f59e0b', '#10b981', '#ef4444'
+            ],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'right', labels: { color: textColor } }
+          }
+        }
+      });
+
+      const barCtx = document.getElementById('usageBarChart').getContext('2d');
+      new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: data.labels,
+          datasets: [{
+            label: 'Requests',
+            data: data.data,
+            backgroundColor: '#0066cc',
+            borderRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: isDark ? '#333' : '#e5e7eb' }, ticks: { color: textColor } },
+            x: { grid: { display: false }, ticks: { color: textColor } }
+          }
+        }
+      });
+    });
+
+  // Export PDF
+  document.getElementById('btnExportPdf').addEventListener('click', () => {
+    const element = document.getElementById('reportArea');
+    const opt = {
+      margin:       10,
+      filename:     'AzureAI_Analytics_Report.pdf',
+      image:        { type: 'jpeg', quality: 0.98 },
+      html2canvas:  { scale: 2, useCORS: true },
+      jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+    
+    // Temporarily hide export button
+    document.getElementById('btnExportPdf').style.display = 'none';
+    html2pdf().set(opt).from(element).save().then(() => {
+      document.getElementById('btnExportPdf').style.display = 'inline-flex';
+    });
+  });
+</script>
+</body>
+</html>

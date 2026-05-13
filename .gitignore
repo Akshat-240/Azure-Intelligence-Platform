@@ -1,0 +1,45 @@
+# ============================================================
+# .gitignore — Azure AI Enterprise Intelligence Platform
+# ============================================================
+
+# Environment variables (NEVER commit API keys!)
+.env
+*.env
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# Flask / SQLite database (runtime data)
+site.db
+*.db
+*.sqlite3
+
+# Uploads folder (user-uploaded files)
+uploads/*
+!uploads/.gitkeep
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/

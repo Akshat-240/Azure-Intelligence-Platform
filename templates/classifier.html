@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure Custom Vision — AI-powered recyclable waste image classification powered by Microsoft Azure Custom Vision." />
+  <title>Image Classifier | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/vision.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏷️</text></svg>" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item active"><span class="nav-icon">🏷️</span><span>Image Classifier</span><span class="nav-badge">Live</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" role="main">
+    <header class="top-header">
+      <div class="header-left">
+        <h1>Image Classifier</h1>
+        <p>Azure Custom Vision — Recyclable Waste Classification · 5 Categories</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="section-header">
+        <div class="page-tag"><span>🏷️</span> Custom Vision · Classification Model</div>
+        <h2>Recyclable Waste Classifier</h2>
+        <p>Upload a product image and our Azure Custom Vision AI will classify it into one of five recycling
+           categories: Plastic, Paper, Glass, Metal, or Organic Waste — with confidence scores for all classes.</p>
+      </div>
+
+      <!-- Category Legend -->
+      <div class="glass-card" style="padding:18px 24px;margin-bottom:24px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-right:8px">Categories:</span>
+        <span class="tag-chip">🧴 Plastic</span>
+        <span class="tag-chip">📄 Paper</span>
+        <span class="tag-chip">🍶 Glass</span>
+        <span class="tag-chip">🔧 Metal</span>
+        <span class="tag-chip">🌿 Organic Waste</span>
+        <span class="tag-chip">📦 Other</span>
+      </div>
+
+      <div class="alert-error" id="alertError" role="alert"><span>⚠️</span><span id="alertMsg"></span></div>
+
+      <!-- Upload Card -->
+      <div class="glass-card" style="padding:24px;margin-bottom:20px">
+        <div id="uploadZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload image for classification">
+          <span class="upload-icon">♻️</span>
+          <div class="upload-title">Drop a recyclable item image here</div>
+          <div class="upload-subtitle">AI will identify the waste category and show confidence scores</div>
+          <label class="upload-btn" for="fileInput">📁 Choose Image</label>
+          <input type="file" id="fileInput" class="file-input" accept="image/jpeg,image/png,image/bmp,image/gif,image/webp" />
+          <div class="upload-formats">Formats: JPEG · PNG · BMP · GIF · WebP · Max 4 MB</div>
+        </div>
+
+        <div class="file-info-bar" id="fileInfoBar">
+          <span class="file-info-icon">🖼️</span>
+          <div class="file-info-details">
+            <div class="file-info-name" id="fileInfoName">—</div>
+            <div class="file-info-size" id="fileInfoSize">—</div>
+          </div>
+          <button class="btn-ghost" id="btnClearFile">✕ Remove</button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+          <div class="preview-card"><img id="previewImg" src="" alt="Item preview" /></div>
+        </div>
+
+        <div class="analyze-actions">
+          <button class="btn-process" id="btnProcess">
+            <span class="loader-ring" id="loaderRing"></span>
+            <span id="btnIcon">⚡</span>
+            <span id="btnText">Classify Image</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-section" id="resultsSection">
+
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:20px" class="cls-grid">
+
+          <!-- Top class hero -->
+          <div class="glass-card top-class-hero">
+            <div class="top-class-icon" id="topClassIcon">♻️</div>
+            <div class="top-class-info">
+              <div class="label">Predicted Category</div>
+              <div class="top-class-badge" id="topClassBadge">—</div>
+              <div style="font-size:12px;color:var(--text-muted);margin-top:8px;font-family:'JetBrains Mono',monospace" id="topClassConf">—</div>
+            </div>
+          </div>
+
+          <!-- All predictions -->
+          <div class="glass-card">
+            <div style="padding:18px 20px 12px;border-bottom:1px solid var(--border-color)">
+              <div class="panel-title">📊 All Predictions</div>
+            </div>
+            <div class="prediction-list" id="predictionList"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History Cards -->
+      <div class="glass-card history-panel">
+        <div class="panel-header">
+          <div class="panel-title">🕘 Classification History</div>
+          <button class="btn-ghost" id="btnClearHistory">🗑️ Clear</button>
+        </div>
+        <div id="historyCards" class="history-cards"></div>
+        <div class="no-history" id="noHistory"><span>♻️</span>No classifications yet. Upload an image to begin.</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<style>
+  @media (max-width: 760px) { .cls-grid { grid-template-columns: 1fr !important; } }
+</style>
+
+<div class="toast" id="toast" role="status">✅ <span class="toast-msg"></span></div>
+<script src="{{ url_for('static', filename='js/classifier.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure AI OCR Document Scanner — Extract text from images and invoices using Microsoft Azure Computer Vision." />
+  <title>OCR Scanner | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/vision.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔍</text></svg>" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item active"><span class="nav-icon">🔍</span><span>OCR Scanner</span><span class="nav-badge">Live</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" role="main">
+    <header class="top-header">
+      <div class="header-left">
+        <h1>OCR Document Scanner</h1>
+        <p>Azure Computer Vision Read API — Extract text from images &amp; documents</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="section-header">
+        <div class="page-tag"><span>🔍</span> Computer Vision · OCR Read API</div>
+        <h2>Intelligent Text Extraction</h2>
+        <p>Upload an invoice, receipt, or any document image. Azure AI will scan and extract all readable text,
+           automatically detecting invoice numbers, amounts, and dates.</p>
+      </div>
+
+      <!-- Error -->
+      <div class="alert-error" id="alertError" role="alert"><span>⚠️</span><span id="alertMsg"></span></div>
+
+      <!-- Upload Card -->
+      <div class="glass-card" style="padding:24px;margin-bottom:20px">
+        <div id="uploadZone" class="upload-zone" role="button" tabindex="0" aria-label="Upload document image">
+          <span class="upload-icon">📄</span>
+          <div class="upload-title">Drop your document image here</div>
+          <div class="upload-subtitle">Supports invoices, receipts, forms &amp; printed documents</div>
+          <label class="upload-btn" for="fileInput">📁 Choose File</label>
+          <input type="file" id="fileInput" class="file-input" accept="image/jpeg,image/png,image/bmp,image/tiff,image/webp" />
+          <div class="upload-formats">Formats: JPEG · PNG · BMP · TIFF · WebP · Max 4 MB</div>
+        </div>
+
+        <div class="file-info-bar" id="fileInfoBar">
+          <span class="file-info-icon">📄</span>
+          <div class="file-info-details">
+            <div class="file-info-name" id="fileInfoName">—</div>
+            <div class="file-info-size" id="fileInfoSize">—</div>
+          </div>
+          <button class="btn-ghost" id="btnClearFile">✕ Remove</button>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+          <div class="preview-card"><img id="previewImg" src="" alt="Document preview" /></div>
+        </div>
+
+        <div class="analyze-actions">
+          <button class="btn-process" id="btnProcess">
+            <span class="loader-ring" id="loaderRing"></span>
+            <span id="btnIcon">⚡</span>
+            <span id="btnText">Extract Text</span>
+          </button>
+          <button class="btn-ghost" id="btnCopyText">📋 Copy Text</button>
+          <button class="btn-ghost" id="btnDownload">⬇️ Download .txt</button>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="results-section" id="resultsSection">
+
+        <!-- Stats -->
+        <div class="glass-card" style="padding:20px 24px;margin-bottom:20px">
+          <div class="ocr-stats">
+            <div class="ocr-stat">📝 Lines: <strong id="statLines">0</strong></div>
+            <div class="ocr-stat">🔤 Words: <strong id="statWords">0</strong></div>
+            <div class="ocr-stat">🔡 Chars: <strong id="statChars">0</strong></div>
+          </div>
+        </div>
+
+        <!-- Invoice fields -->
+        <div id="invoiceGrid" style="display:none;margin-bottom:20px">
+          <div class="panel-title" style="margin-bottom:12px;font-size:14px;font-weight:700;color:var(--text-primary)">🧾 Detected Invoice Fields</div>
+          <div class="invoice-grid" id="invoiceFields"></div>
+        </div>
+
+        <!-- Extracted text -->
+        <div class="glass-card" style="padding:24px;margin-bottom:20px">
+          <div class="panel-title" style="margin-bottom:14px">📋 Extracted Text</div>
+          <div class="ocr-output-box" id="ocrOutput"></div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="glass-card history-panel">
+        <div class="panel-header">
+          <div class="panel-title">🕘 Scan History</div>
+          <button class="btn-ghost" id="btnClearHistory">🗑️ Clear</button>
+        </div>
+        <div class="history-table-wrap">
+          <div class="no-history" id="noHistory"><span>🔍</span>No scans yet. Upload a document to begin.</div>
+          <table class="history-table">
+            <thead><tr><th>#</th><th>Text Preview</th><th>Lines</th><th>Words</th><th>Time</th></tr></thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status">✅ <span class="toast-msg"></span></div>
+<script src="{{ url_for('static', filename='js/ocr.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

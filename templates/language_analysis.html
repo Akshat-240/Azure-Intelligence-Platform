@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure AI Entity & Language Analyzer — Detect language, entities, and key phrases." />
+  <title>Language Analysis | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/nlp.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧠</text></svg>" />
+</head>
+<body>
+<div class="app-shell">
+
+  <!-- SIDEBAR -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item active"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span><span class="nav-badge">Live</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item"><span class="nav-icon">🌐</span><span>Translator</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main-content" role="main">
+    <header class="top-header">
+      <div class="header-left">
+        <h1>Entity &amp; Language Analyzer</h1>
+        <p>Named Entity Recognition (NER), Language Detection &amp; Key Phrases</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <div class="page-body">
+      <div class="section-header">
+        <div class="page-tag"><span>🗣️</span> NLP · Text Analytics</div>
+        <h2>Deep Text Comprehension</h2>
+        <p>Extract structured intelligence from unstructured text. Azure AI identifies people, places, organizations, detects the language, and highlights key discussion points.</p>
+      </div>
+
+      <div class="alert-error" id="alertError" role="alert"><span>⚠️</span><span id="alertMsg"></span></div>
+
+      <div class="nlp-grid">
+        
+        <!-- Input Panel -->
+        <div class="glass-card nlp-panel">
+          <div class="nlp-panel-header">
+            <div class="nlp-panel-title">📝 Input Text</div>
+          </div>
+          <textarea id="inputText" class="nlp-textarea" placeholder="Paste text here to analyze entities, language, and key phrases...&#10;&#10;Example: Microsoft CEO Satya Nadella announced new Azure AI features in Seattle yesterday."></textarea>
+          <div class="nlp-panel-footer" style="flex-direction: row-reverse;">
+            <div style="display: flex; gap: 10px;">
+              <button class="btn-ghost" id="btnClear">🗑️ Clear</button>
+              <button class="btn-analyze" id="btnAnalyze">
+                <span class="loader-ring" id="loaderRing"></span>
+                <span id="btnIcon">⚡</span>
+                <span id="btnText">Analyze Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="glass-card nlp-panel" id="resultsSection" style="display:none;">
+          <div class="nlp-panel-header">
+            <div class="nlp-panel-title">✨ Intelligence Insights</div>
+          </div>
+          <div class="nlp-output-area" style="padding: 0;">
+            
+            <!-- Language Hero -->
+            <div style="padding: 20px;">
+              <div class="insight-hero">
+                <div class="insight-icon">🌐</div>
+                <div class="insight-details">
+                  <div class="label">Detected Language</div>
+                  <div class="value" id="langValue">English (en)</div>
+                  <div style="font-size:12px;color:var(--text-muted);font-family:'JetBrains Mono', monospace;margin-top:4px;" id="langConf">Confidence: 100%</div>
+                </div>
+              </div>
+
+              <!-- Stats -->
+              <div style="display:flex;gap:20px;margin-bottom:20px;">
+                <div class="meta-chip">🔤 <span id="charCount">0 chars</span></div>
+                <div class="meta-chip">📝 <span id="wordCount">0 words</span></div>
+              </div>
+            </div>
+
+            <!-- Entities -->
+            <div style="border-top: 1px solid var(--border-color);">
+              <div style="padding: 16px 20px 0; font-size: 13px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.1em;">
+                🏷️ Named Entities
+              </div>
+              <div class="entity-list" id="entityList"></div>
+            </div>
+
+            <!-- Key Phrases -->
+            <div style="border-top: 1px solid var(--border-color);">
+              <div style="padding: 16px 20px 0; font-size: 13px; font-weight: 700; color: var(--text-primary); text-transform: uppercase; letter-spacing: 0.1em;">
+                🔑 Key Phrases
+              </div>
+              <div style="padding: 20px;" id="phraseList"></div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script src="{{ url_for('static', filename='js/language.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>

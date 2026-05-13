@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Azure AI Enterprise Intelligence Platform — AI-powered Language Translation powered by Microsoft Azure Translator Service." />
+  <title>Translator | Azure AI Enterprise Intelligence Platform</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/translator.css') }}" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>" />
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ════════════════════════════════════════
+       SIDEBAR
+  ════════════════════════════════════════ -->
+    <aside class="sidebar" role="navigation" aria-label="Platform Navigation">
+    <div class="sidebar-logo">
+      <div class="logo-badge">
+        <div class="logo-icon">🧠</div>
+        <div class="logo-text">
+          <div class="brand">Azure AI</div>
+          <div class="sub">Enterprise Intelligence</div>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Platform</div>
+      <a href="/dashboard" class="nav-item"><span class="nav-icon">📊</span><span>Analytics Dashboard</span></a>
+      <a href="/sentiment" class="nav-item"><span class="nav-icon">💬</span><span>Sentiment Analysis</span></a>
+      
+      <div class="nav-section-label">NLP Intelligence</div>
+      <a href="/language-analysis" class="nav-item"><span class="nav-icon">🗣️</span><span>Entity &amp; Language</span></a>
+      <a href="/summarizer" class="nav-item"><span class="nav-icon">📋</span><span>Summarizer</span></a>
+      <a href="/translator" class="nav-item active"><span class="nav-icon">🌐</span><span>Translator</span><span class="nav-badge">Live</span></a>
+
+      <div class="nav-section-label">Vision Intelligence</div>
+      <a href="/ocr"        class="nav-item"><span class="nav-icon">🔍</span><span>OCR Scanner</span></a>
+      <a href="/vision"     class="nav-item"><span class="nav-icon">🖼️</span><span>Image Intelligence</span></a>
+      <a href="/classifier" class="nav-item"><span class="nav-icon">🏷️</span><span>Image Classifier</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-ghost" id="themeToggle" style="width:100%;justify-content:center;">🌓 Toggle Theme</button>
+    </div>
+  </aside>
+
+  <!-- ════════════════════════════════════════
+       MAIN CONTENT
+  ════════════════════════════════════════ -->
+  <main class="main-content" role="main">
+
+    <!-- Top Header -->
+    <header class="top-header">
+      <div class="header-left">
+        <h1>AI Language Translator</h1>
+        <p>Microsoft Azure Translator Service — 7 Languages · Auto-Detection · Powered by Neural MT</p>
+      </div>
+      <div class="header-right">
+        <div class="user-profile" style="display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,0.05); padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border-color);">
+          <span style="font-size: 13px; font-weight: 600; color: var(--text-primary);">👤 {{ current_user.username }}</span>
+          <a href="{{ url_for('auth.logout') }}" style="font-size: 12px; color: var(--neon-red); text-decoration: none; padding-left: 10px; border-left: 1px solid var(--border-color);">Logout</a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Page Body -->
+    <div class="page-body">
+
+      <!-- Section Header -->
+      <div class="section-header">
+        <div class="page-tag">
+          <span>🌐</span> NLP · Neural Machine Translation
+        </div>
+        <h2>Real-Time Language Translation</h2>
+        <p>
+          Enter text in any supported language. Azure AI will automatically detect the source
+          language and produce a high-accuracy neural machine translation into your chosen target
+          language — powered by Microsoft Cognitive Services Translator v3.
+        </p>
+      </div>
+
+      <!-- ─── Error Alert ──────────────────────── -->
+      <div class="alert-error" id="alertError" role="alert" aria-live="assertive">
+        <span>⚠️</span>
+        <span id="alertMsg"></span>
+      </div>
+
+      <!-- ─── Detection Strip ─────────────────── -->
+      <div class="detection-strip" id="detectionStrip" role="status">
+        <span class="detection-label">Auto-Detected Language:</span>
+        <span class="detection-pill" id="detectedLang">—</span>
+        <span class="lang-arrow">→</span>
+        <span class="detection-score" id="detectedScore">—</span>
+      </div>
+
+      <!-- ─── Two-Panel Translation Grid ─────── -->
+      <div class="translate-grid">
+
+        <!-- Source Panel -->
+        <div class="glass-card translate-panel">
+          <div class="panel-topbar">
+            <div class="panel-topbar-left">
+              <span>📝</span> Source
+            </div>
+            <select class="lang-select" id="sourceLang" aria-label="Source language">
+              <option value="auto">🌐 Auto-Detect</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="hi">🇮🇳 Hindi</option>
+              <option value="fr">🇫🇷 French</option>
+              <option value="ja">🇯🇵 Japanese</option>
+              <option value="de">🇩🇪 German</option>
+              <option value="es">🇪🇸 Spanish</option>
+              <option value="zh-Hans">🇨🇳 Chinese</option>
+            </select>
+          </div>
+
+          <textarea
+            id="sourceText"
+            class="panel-textarea"
+            placeholder="Type or paste your text here...&#10;&#10;Supports up to 10,000 characters.&#10;&#10;💡 Tip: Ctrl + Enter to translate instantly"
+            aria-label="Source text input"
+            maxlength="10000"
+            spellcheck="true"
+          ></textarea>
+
+          <div class="panel-footer">
+            <span class="panel-meta char-counter" id="charCounter">0 / 10,000 chars</span>
+            <button class="btn-ghost" id="btnClearSource" aria-label="Clear source text">
+              🗑️ Clear
+            </button>
+          </div>
+        </div>
+
+        <!-- Output Panel -->
+        <div class="glass-card translate-panel">
+          <div class="panel-topbar">
+            <div class="panel-topbar-left">
+              <span>✨</span> Translation
+            </div>
+            <select class="lang-select" id="targetLang" aria-label="Target language">
+              <option value="hi">🇮🇳 Hindi</option>
+              <option value="en">🇬🇧 English</option>
+              <option value="fr">🇫🇷 French</option>
+              <option value="ja">🇯🇵 Japanese</option>
+              <option value="de">🇩🇪 German</option>
+              <option value="es">🇪🇸 Spanish</option>
+              <option value="zh-Hans">🇨🇳 Chinese</option>
+            </select>
+          </div>
+
+          <textarea
+            id="outputText"
+            class="panel-textarea output-area"
+            placeholder="Translation will appear here..."
+            aria-label="Translated text output"
+            readonly
+          ></textarea>
+
+          <div class="panel-footer">
+            <span class="panel-meta" id="outputCharCount">0 chars</span>
+            <button class="btn-ghost" id="btnCopyOutput" aria-label="Copy translated text">
+              📋 Copy
+            </button>
+          </div>
+        </div>
+
+      </div><!-- /translate-grid -->
+
+      <!-- ─── Controls ────────────────────────── -->
+      <div class="translate-controls">
+        <button class="btn-swap" id="btnSwap" title="Swap languages" aria-label="Swap source and target languages">
+          ⇄
+        </button>
+
+        <button class="btn-translate" id="btnTranslate" aria-label="Translate text">
+          <span class="loader-ring" id="loaderRing" aria-hidden="true"></span>
+          <span id="btnIcon">⚡</span>
+          <span id="btnText">Translate</span>
+        </button>
+      </div>
+
+      <!-- ─── History Table ────────────────────── -->
+      <div class="glass-card history-panel" id="historyPanel">
+        <div class="panel-header">
+          <div class="panel-title">🕘 Translation History</div>
+          <button class="btn-ghost" id="btnClearHistory" aria-label="Clear history">🗑️ Clear</button>
+        </div>
+
+        <div class="history-table-wrap">
+          <div class="no-history" id="noHistory">
+            <span>🌐</span>
+            No translations yet. Enter text above and click Translate.
+          </div>
+
+          <table class="history-table" aria-label="Translation history">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Source Preview</th>
+                <th>Translated Preview</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="historyTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div><!-- /page-body -->
+  </main>
+</div><!-- /app-shell -->
+
+<!-- Toast -->
+<div class="toast" id="toast" role="status" aria-live="polite">
+  ✅ <span class="toast-msg"></span>
+</div>
+
+<script src="{{ url_for('static', filename='js/translator.js') }}"></script>
+<script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+</body>
+</html>
